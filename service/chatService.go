@@ -92,6 +92,7 @@ func (s *ChatService) HandleMsg(dto *MQ.MsgDTO) error {
 			return err
 		}
 		if !friendExist {
+			fmt.Printf("埋点，fromId=%s,targetId=%s", dto.FromID, dto.TargetID)
 			return errors.New("你们不是好友，无法发送消息")
 		}
 		mType = "chat"
@@ -127,7 +128,7 @@ func (s *ChatService) HandleMsg(dto *MQ.MsgDTO) error {
 	}
 	//查询fromId的用户名和头像
 	user := models.UserBasic{}
-	err = s.userMapper.GetUserInfoById(message.FromId, &user, "name,avatar")
+	err = s.userMapper.GetUserInfoByUserId(context.TODO(), message.FromId, &user, "name,avatar")
 	if err != nil {
 		return err
 	}

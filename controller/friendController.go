@@ -4,9 +4,7 @@ import (
 	"GinChat/models"
 	"GinChat/service"
 	"GinChat/utils"
-	"fmt"
 	"net/http"
-	"strconv"
 
 	"github.com/gin-gonic/gin"
 )
@@ -49,7 +47,7 @@ func (con *FriendController) AddFriend(c *gin.Context) {
 		return
 	}
 	err := c.ShouldBindJSON(&friendReq)
-	friendReq.FromId = fromId.(uint)
+	friendReq.FromId = fromId.(string)
 	if err != nil {
 		utils.Fail(c, 400, err.Error())
 		return
@@ -74,7 +72,7 @@ func (con *FriendController) RequestList(c *gin.Context) {
 		utils.Fail(c, http.StatusUnauthorized, "用户未登录")
 		return
 	}
-	list, err := con.friendService.RequestList(c.Request.Context(), targetId.(uint))
+	list, err := con.friendService.RequestList(c.Request.Context(), targetId.(string))
 	if err != nil {
 		utils.Fail(c, 400, err.Error())
 		return
@@ -93,7 +91,7 @@ func (con *FriendController) UnReadCount(c *gin.Context) {
 		utils.Fail(c, http.StatusUnauthorized, "用户未登录")
 		return
 	}
-	count, err := con.friendService.UnReadCount(c.Request.Context(), userId.(uint))
+	count, err := con.friendService.UnReadCount(c.Request.Context(), userId.(string))
 	if err != nil {
 		utils.Fail(c, 400, err.Error())
 		return
@@ -114,13 +112,12 @@ func (con *FriendController) Accept(c *gin.Context) {
 		return
 	}
 	friendId := c.Param("friendId")
-	fmt.Println(friendId)
-	fid, err := strconv.ParseUint(friendId, 10, 64)
-	if friendId == "" || err != nil {
+
+	if friendId == "" {
 		utils.Fail(c, 400, "参数错误")
 		return
 	}
-	err = con.friendService.Accept(c.Request.Context(), uint(fid), userId.(uint))
+	err := con.friendService.Accept(c.Request.Context(), friendId, userId.(string))
 	if err != nil {
 		utils.Fail(c, 400, err.Error())
 		return
@@ -142,13 +139,12 @@ func (con *FriendController) Reject(c *gin.Context) {
 		return
 	}
 	friendId := c.Param("friendId")
-	fmt.Println(friendId)
-	fid, err := strconv.ParseUint(friendId, 10, 64)
-	if friendId == "" || err != nil {
+
+	if friendId == "" {
 		utils.Fail(c, 400, "参数错误")
 		return
 	}
-	err = con.friendService.Reject(c.Request.Context(), uint(fid), userId.(uint))
+	err := con.friendService.Reject(c.Request.Context(), friendId, userId.(string))
 	if err != nil {
 		utils.Fail(c, 400, err.Error())
 		return
@@ -167,7 +163,7 @@ func (con *FriendController) GetFriendList(c *gin.Context) {
 		utils.Fail(c, http.StatusUnauthorized, "用户未登录")
 		return
 	}
-	list, err := con.friendService.GetFriendList(c.Request.Context(), userId.(uint))
+	list, err := con.friendService.GetFriendList(c.Request.Context(), userId.(string))
 	if err != nil {
 		utils.Fail(c, 400, err.Error())
 		return
@@ -181,7 +177,7 @@ func (con *FriendController) HasRead(c *gin.Context) {
 		utils.Fail(c, http.StatusUnauthorized, "用户未登录")
 		return
 	}
-	err := con.friendService.HasRead(c.Request.Context(), userId.(uint))
+	err := con.friendService.HasRead(c.Request.Context(), userId.(string))
 	if err != nil {
 		utils.Fail(c, 400, err.Error())
 		return

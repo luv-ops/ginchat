@@ -6,8 +6,8 @@ import (
 	"GinChat/redis"
 	"context"
 	"fmt"
-	"strconv"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
@@ -24,10 +24,11 @@ func NewGroupService(gM *mapper.GroupMapper, cM *mapper.ConversationMapper, db *
 		db:                 db,
 	}
 }
-func (s *GroupService) CreateGroup(ctx context.Context, userId uint, groupReq *models.CreateGroupReq) error {
-
+func (s *GroupService) CreateGroup(ctx context.Context, userId string, groupReq *models.CreateGroupReq) error {
+	groupId := uuid.NewString()
 	group := models.GroupModel{
 		GroupName:  groupReq.GroupName,
+		GroupID:    groupId,
 		OwnerID:    userId,
 		TotalCount: 1,
 	}
@@ -38,12 +39,12 @@ func (s *GroupService) CreateGroup(ctx context.Context, userId uint, groupReq *m
 			return err
 		}
 		//创建群成员
-		err = s.groupMapper.CreateMemberWithTx(ctx, tx, userId, group.ID)
+		err = s.groupMapper.CreateMemberWithTx(ctx, tx, userId, group.GroupID)
 		if err != nil {
 			return err
 		}
 		//创建群主->群的会话
-		err = s.conversationMapper.CreateConversationGroupWithTx(ctx, tx, userId, group.ID)
+		err = s.conversationMapper.CreateConversationGroupWithTx(ctx, tx, userId, group.GroupID)
 		if err != nil {
 			return err
 		}
@@ -59,16 +60,16 @@ func (s *GroupService) CreateGroup(ctx context.Context, userId uint, groupReq *m
 func (s *GroupService) InviteGroup(ctx context.Context, inviteReq *models.InviteReq) error {
 	//获取哪些id已经在群里面了
 
-	var existIds []uint
+	var existIds []string
 	err := s.groupMapper.ExistsMemberIds(ctx, &inviteReq.InvitedId, inviteReq.GroupId, &existIds)
 	if err != nil {
 		return err
 	}
-	existMap := make(map[uint]bool)
+	existMap := make(map[string]bool)
 	for _, id := range existIds {
 		existMap[id] = true
 	}
-	var needAddIds []uint
+	var needAddIds []string
 	for _, id := range inviteReq.InvitedId {
 		if !existMap[id] {
 			needAddIds = append(needAddIds, id)
@@ -112,7 +113,7 @@ func (s *GroupService) InviteGroup(ctx context.Context, inviteReq *models.Invite
 		return err
 	}
 	//邀请加群成功后，缓存删除
-	key := redis.KeyGroupMemberId + strconv.Itoa(int(inviteReq.GroupId))
+	key := redis.KeyGroupMemberId + inviteReq.GroupId
 
 	_, err2 := redis.Rdb.Del(ctx, key).Result()
 	if err2 != nil {
@@ -122,7 +123,7 @@ func (s *GroupService) InviteGroup(ctx context.Context, inviteReq *models.Invite
 	return nil
 
 }
-func (s *GroupService) GroupDetail(ctx context.Context, groupId uint64) (models.GroupDetailVO, error) {
+func (s *GroupService) GroupDetail(ctx context.Context, groupId string) (models.GroupDetailVO, error) {
 	var detail models.GroupDetailVO
 	group := models.GroupModel{}
 	err := s.groupMapper.GetGroupInfo(ctx, groupId, &group)
@@ -137,7 +138,7 @@ func (s *GroupService) GroupDetail(ctx context.Context, groupId uint64) (models.
 	}
 	detail = models.GroupDetailVO{
 		Avatar:     group.Avatar,
-		GroupID:    group.ID,
+		GroupID:    group.GroupID,
 		GroupName:  group.GroupName,
 		TotalCount: group.TotalCount,
 		Members:    members,
@@ -146,22 +147,11 @@ func (s *GroupService) GroupDetail(ctx context.Context, groupId uint64) (models.
 	return detail, nil
 }
 
-func (s *GroupService) GroupMembers(ctx context.Context, groupId uint64, groupMemberReq *models.GroupMemberReq) ([]models.GroupMemberVO, error) {
+func (s *GroupService) GroupMembers(ctx context.Context, groupId string, groupMemberReq *models.GroupMemberReq) ([]models.GroupMemberVO, error) {
 	var members []models.GroupMemberVO
 	err := s.groupMapper.GetMemberPageInfo(ctx, groupId, groupMemberReq, &members)
 	if err != nil {
 		return nil, err
 	}
 	return members, nil
-}
-
-func (s *GroupService) JoinGroup(ctx context.Context, groupId uint) error {
-	var groupMembers []models.GroupMember
-	for i := 7805; i <= 9804; i++ {
-		groupMembers = append(groupMembers, models.GroupMember{
-			GroupID: groupId,
-			UserID:  uint(i),
-		})
-	}
-	return s.groupMapper.JoinGroup(ctx, &groupMembers)
 }

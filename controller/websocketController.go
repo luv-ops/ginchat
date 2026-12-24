@@ -55,6 +55,6 @@ func (con *WebsocketController) ConnectWs(c *gin.Context) {
 	}
 
 	//处理ws连接,加入/删除用户连接map
-	con.websocketService.WsConnectionHandler(connect, userId.(uint))
+	con.websocketService.WsConnectionHandler(connect, userId.(string))
 
 }

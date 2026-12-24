@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
@@ -28,38 +29,30 @@ func (s *UserService) GetUserList(ctx context.Context) (*[]models.UserBasic, err
 	return &data, nil
 }
 
-func (s *UserService) Register(ctx context.Context, body *models.RegisterReq) error {
-
-	var exist bool
-	err := s.userMapper.UserExistByName(ctx, body.Name, &exist)
-	if err != nil {
-		return err
-	}
-	if exist {
-		return errors.New("用户已经存在")
-	}
+func (s *UserService) Register(ctx context.Context, body *models.RegisterReq) (*models.UserBasic, error) {
 
 	encode, err := utils.Encode(body.Password)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	user := models.UserBasic{Name: body.Name, Password: encode}
+	userId := uuid.NewString()
+	user := models.UserBasic{Name: body.Name, Password: encode, UserId: userId}
 	err = s.userMapper.CreateUser(ctx, &user)
 	//应对高并发
 	if errors.Is(err, gorm.ErrDuplicatedKey) {
-		return errors.New("用户已经存在")
+		return nil, errors.New("用户已经存在")
 	}
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return nil
+	return &user, nil
 }
 
 func (s *UserService) Login(ctx context.Context, body *models.LoginReq) (*models.UserBasic, error) {
 
 	user := models.UserBasic{}
-	//根据名字查用户
-	err := s.userMapper.SelectByName(ctx, body.Name, &user)
+	//根据userId查用户
+	err := s.userMapper.SelectByUserId(ctx, body.UserId, &user)
 	if err != nil {
 		return nil, err
 	}
@@ -71,26 +64,26 @@ func (s *UserService) Login(ctx context.Context, body *models.LoginReq) (*models
 	}
 	return &user, nil
 }
-func (s *UserService) DeleteUser(ctx context.Context, id uint) error {
-	return s.userMapper.DeleteById(ctx, id)
+func (s *UserService) DeleteUser(ctx context.Context, userId string) error {
+	return s.userMapper.DeleteByUserId(ctx, userId)
 
 }
 
-func (s *UserService) UpdateUser(ctx context.Context, body *models.UpdateReq, id uint) error {
+func (s *UserService) UpdateUser(ctx context.Context, body *models.UpdateReq, userId string) error {
 	var exist bool
-	err := s.userMapper.UserExistById(ctx, id, &exist)
+	err := s.userMapper.UserExistByUserId(ctx, userId, &exist)
 	if err != nil {
 		return err
 	}
 	if !exist {
 		return errors.New("用户不存在")
 	}
-	return s.userMapper.UpdateById(ctx, id, body)
+	return s.userMapper.UpdateByUserId(ctx, userId, body)
 }
 
-func (s *UserService) UserInfo(ctx context.Context, userId uint) (models.UserBasic, error) {
+func (s *UserService) UserInfo(ctx context.Context, userId string) (models.UserBasic, error) {
 	user := models.UserBasic{}
-	err := s.userMapper.GetUserInfoById(userId, &user)
+	err := s.userMapper.GetUserInfoByUserId(ctx, userId, &user)
 	if err != nil {
 		return user, err
 	}

@@ -1,3 +1,5 @@
+CREATE DATABASE  IF NOT EXISTS `go_chat` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
+USE `go_chat`;
 -- MySQL dump 10.13  Distrib 8.0.41, for Win64 (x86_64)
 --
 -- Host: 127.0.0.1    Database: go_chat
@@ -24,15 +26,15 @@ DROP TABLE IF EXISTS `conversations`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `conversations` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` bigint unsigned DEFAULT NULL,
-  `peer_id` bigint unsigned DEFAULT NULL,
+  `user_id` varchar(36) DEFAULT NULL,
+  `peer_id` varchar(36) DEFAULT NULL,
   `last_msg` longtext,
   `last_time` datetime DEFAULT NULL,
   `unread_count` bigint unsigned DEFAULT NULL,
   `type` bigint DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_session_ab` (`user_id`,`peer_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=85 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -44,12 +46,12 @@ DROP TABLE IF EXISTS `friend_reqs`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `friend_reqs` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `from_id` bigint unsigned DEFAULT NULL,
-  `target_id` bigint unsigned DEFAULT NULL,
+  `from_id` varchar(36) DEFAULT NULL,
+  `target_id` varchar(36) DEFAULT NULL,
   `status` bigint unsigned DEFAULT NULL,
   `create_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=32 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -61,13 +63,13 @@ DROP TABLE IF EXISTS `friends`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `friends` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` bigint unsigned DEFAULT NULL,
-  `friend_id` bigint unsigned DEFAULT NULL,
+  `user_id` varchar(36) DEFAULT NULL,
+  `friend_id` varchar(36) DEFAULT NULL,
   `create_at` datetime DEFAULT NULL,
   `status` bigint unsigned DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_friend` (`user_id`,`friend_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=35 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -79,15 +81,15 @@ DROP TABLE IF EXISTS `group_members`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `group_members` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `group_id` bigint unsigned NOT NULL,
-  `user_id` bigint unsigned NOT NULL,
+  `group_id` varchar(36) NOT NULL,
+  `user_id` varchar(36) NOT NULL,
   `role` bigint DEFAULT '0',
   `is_mute` bigint DEFAULT '0',
   `mute_end_time` datetime(3) DEFAULT NULL,
   `created_at` datetime(3) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_group_user` (`group_id`,`user_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -99,16 +101,17 @@ DROP TABLE IF EXISTS `group_models`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `group_models` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `group_id` varchar(36) DEFAULT NULL,
   `group_name` varchar(64) NOT NULL,
   `avatar` varchar(255) DEFAULT NULL,
   `total_count` int DEFAULT NULL,
   `notice` varchar(1000) DEFAULT NULL,
-  `owner_id` bigint unsigned NOT NULL,
+  `owner_id` varchar(36) NOT NULL,
   `is_all_mute` bigint DEFAULT '0',
   `created_at` datetime DEFAULT NULL,
   `updated_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -121,8 +124,8 @@ DROP TABLE IF EXISTS `messages`;
 CREATE TABLE `messages` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `msg_id` varchar(255) NOT NULL,
-  `from_id` bigint unsigned DEFAULT NULL,
-  `target_id` bigint unsigned DEFAULT NULL,
+  `from_id` varchar(36) DEFAULT NULL,
+  `target_id` varchar(36) DEFAULT NULL,
   `type` longtext,
   `media` bigint DEFAULT NULL,
   `content` longtext,
@@ -132,7 +135,7 @@ CREATE TABLE `messages` (
   `msg_type` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `msg_id_UNIQUE` (`msg_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=295 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -144,7 +147,8 @@ DROP TABLE IF EXISTS `user_basic`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `user_basic` (
   `id` bigint NOT NULL AUTO_INCREMENT,
-  `name` varchar(20) DEFAULT NULL,
+  `name` varchar(40) NOT NULL,
+  `user_id` varchar(36) NOT NULL,
   `password` varchar(100) DEFAULT NULL,
   `email` varchar(20) DEFAULT NULL,
   `phone` varchar(11) DEFAULT NULL,
@@ -160,8 +164,8 @@ CREATE TABLE `user_basic` (
   `update_at` datetime DEFAULT NULL,
   `delete_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `name_UNIQUE` (`name`)
-) ENGINE=InnoDB AUTO_INCREMENT=44 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+  UNIQUE KEY `userId_UNIQUE` (`user_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
@@ -173,4 +177,4 @@ CREATE TABLE `user_basic` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-06-30 21:42:38
+-- Dump completed on 2026-12-24 22:16:25

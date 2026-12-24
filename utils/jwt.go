@@ -9,18 +9,18 @@ import (
 )
 
 type Claims struct {
-	UserId uint `json:"user_id"`
+	UserId string `json:"user_id"`
 	jwt.RegisteredClaims
 }
 
 var jwtKey = []byte(viper.GetString("jwt.key"))
 
-func GenerateToken(id uint) (string, error) {
+func GenerateToken(userId string) (string, error) {
 	expireTime := time.Now().Add(time.Hour * 24 * 60) // 24小时token有效期,压测使用2个月
 
 	//配置
 	claims := Claims{
-		UserId: id,
+		UserId: userId,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(expireTime),
 		},

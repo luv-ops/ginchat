@@ -6,7 +6,6 @@ import (
 	"GinChat/utils"
 	"fmt"
 	"net/http"
-	"strconv"
 
 	"github.com/gin-gonic/gin"
 )
@@ -49,7 +48,7 @@ func (con *GroupController) CreateGroup(c *gin.Context) {
 		utils.Fail(c, http.StatusBadRequest, "群名称不能为空")
 		return
 	}
-	err = con.groupService.CreateGroup(c.Request.Context(), userId.(uint), &groupReq)
+	err = con.groupService.CreateGroup(c.Request.Context(), userId.(string), &groupReq)
 	if err != nil {
 		utils.Fail(c, 500, "创建群聊失败")
 		return
@@ -94,13 +93,8 @@ func (con *GroupController) GroupDetail(c *gin.Context) {
 	if !ok {
 		utils.Fail(c, http.StatusUnauthorized, "用户未登录")
 	}
-	var groupId uint64
-	tempId := c.Param("groupId")
-	groupId, err := strconv.ParseUint(tempId, 10, 64)
-	if err != nil {
-		utils.Fail(c, http.StatusBadRequest, "参数错误")
-		return
-	}
+	groupId := c.Param("groupId")
+
 	detail, err := con.groupService.GroupDetail(c.Request.Context(), groupId)
 	if err != nil {
 		utils.Fail(c, 500, "获取群详情失败")
@@ -121,15 +115,10 @@ func (con *GroupController) GroupMembers(c *gin.Context) {
 	if !ok {
 		utils.Fail(c, http.StatusUnauthorized, "用户未登录")
 	}
-	var groupId uint64
 	var groupMemberReq models.GroupMemberReq
-	tempId := c.Param("groupId")
-	groupId, err := strconv.ParseUint(tempId, 10, 64)
-	if err != nil {
-		utils.Fail(c, http.StatusBadRequest, "参数错误")
-		return
-	}
-	err = c.ShouldBindQuery(&groupMemberReq)
+	groupId := c.Param("groupId")
+
+	err := c.ShouldBindQuery(&groupMemberReq)
 	if err != nil {
 		utils.Fail(c, http.StatusBadRequest, "参数错误")
 		return

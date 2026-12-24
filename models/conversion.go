@@ -4,8 +4,8 @@ import "time"
 
 type Conversation struct {
 	ID          uint      `json:"id"`
-	UserID      uint      `json:"userID"` // 当前用户
-	PeerID      uint      `json:"peerID"` // 对方ID
+	UserID      string    `json:"userID"` // 当前用户
+	PeerID      string    `json:"peerID"` // 对方ID
 	LastMsg     string    `json:"lastMsg"`
 	LastTime    time.Time `json:"lastTime" gorm:"precision:0;autoCreateTime"`
 	UnreadCount uint      `json:"unreadCount"`
@@ -14,8 +14,8 @@ type Conversation struct {
 
 type ConversationInfo struct {
 	ID          uint      `json:"id"`
-	UserID      uint      `json:"userId"` // 当前用户
-	PeerID      uint      `json:"peerId"` // 对方ID
+	UserID      string    `json:"userId"` // 当前用户
+	PeerID      string    `json:"peerId"` // 对方ID
 	LastMsg     string    `json:"lastMsg"`
 	LastTime    time.Time `json:"lastTime" gorm:"precision:0;autoCreateTime"`
 	UnreadCount uint      `json:"unreadCount"`

@@ -46,7 +46,7 @@ func (con *MessageController) GetMessage(c *gin.Context) {
 	if messageReq.Size == 0 {
 		messageReq.Size = 20
 	}
-	message, err := con.messageService.GetMessage(c.Request.Context(), userId.(uint), &messageReq)
+	message, err := con.messageService.GetMessage(c.Request.Context(), userId.(string), &messageReq)
 	if err != nil {
 		utils.Fail(c, http.StatusInternalServerError, "获取消息失败")
 		return

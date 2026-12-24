@@ -17,7 +17,7 @@ func NewMessageMapper(db *gorm.DB) *MessageMapper {
 	}
 }
 
-func (m *MessageMapper) ChatMessage(ctx context.Context, userId uint, messageReq *models.MessageReq) *gorm.DB {
+func (m *MessageMapper) ChatMessage(ctx context.Context, userId string, messageReq *models.MessageReq) *gorm.DB {
 	return m.db.WithContext(ctx).Model(&models.Message{}).Where("(from_id = ? AND target_id = ? AND type = ?) OR (from_id = ? AND target_id = ? AND type = ?)",
 		userId, messageReq.PeerId, messageReq.Type,
 		messageReq.PeerId, userId, messageReq.Type,
@@ -27,7 +27,7 @@ func (m *MessageMapper) ChatGroup(ctx context.Context, messageReq *models.Messag
 	return m.db.WithContext(ctx).Model(&models.Message{}).Table("messages ms").
 		Select("ms.id, ms.from_id, ms.target_id, ms.type, ms.msg_type,ms.content, ms.media, ms.picture, ms.url, ms.create_at, "+
 			"ub.name as from_name, ub.avatar as from_avatar").
-		Joins("join user_basic ub on ms.from_id = ub.id").
+		Joins("join user_basic ub on ms.from_id = ub.user_id").
 		Where("target_id = ? AND type = ?", messageReq.PeerId, messageReq.Type)
 }
 

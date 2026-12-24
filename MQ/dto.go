@@ -24,8 +24,8 @@ const (
 // kafka消息数据结构
 type MsgDTO struct {
 	MsgID      string `json:"msg_id"`
-	FromID     uint   `json:"from_uid"`
-	TargetID   uint   `json:"target_id"`
+	FromID     string `json:"from_uid"`
+	TargetID   string `json:"target_id"`
 	ChatType   int    `json:"chat_type"`
 	MsgType    int    `json:"msg_type"`
 	Content    string `json:"content"`
@@ -33,11 +33,11 @@ type MsgDTO struct {
 	UserOnline bool   `json:"user_online"`
 }
 type GroupDTO struct {
-	GroupID   uint   `json:"group_id"`
-	GroupName string `json:"group_name"`
-	OwnerID   uint   `json:"owner_id"`
-	InviteIds []uint `json:"invite_ids"`
-	Type      int    `json:"type"`
+	GroupID   string   `json:"group_id"`
+	GroupName string   `json:"group_name"`
+	OwnerID   string   `json:"owner_id"`
+	InviteIds []string `json:"invite_ids"`
+	Type      int      `json:"type"`
 }
 type UserDTO struct {
 	Name     string `json:"name"`

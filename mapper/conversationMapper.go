@@ -18,7 +18,7 @@ func NewConversationMapper(db *gorm.DB) *ConversationMapper {
 	}
 }
 
-func (m *ConversationMapper) ConversationList(userId uint, list *[]models.ConversationInfo) error {
+func (m *ConversationMapper) ConversationList(userId string, list *[]models.ConversationInfo) error {
 	return m.db.Table("conversations cv").
 		Where("cv.user_id = ?", userId).
 		Select(
@@ -26,18 +26,18 @@ func (m *ConversationMapper) ConversationList(userId uint, list *[]models.Conver
 			"CASE WHEN cv.type = 0 THEN u.name WHEN cv.type = 1 THEN g.group_name ELSE '' END AS name",
 			"CASE WHEN cv.type = 0 THEN u.avatar WHEN cv.type = 1 THEN g.avatar ELSE '' END AS avatar",
 		).
-		Joins("LEFT JOIN user_basic u ON cv.type = 0 AND cv.peer_id = u.id").
-		Joins("LEFT JOIN group_models g ON cv.type = 1 AND cv.peer_id = g.id").
+		Joins("LEFT JOIN user_basic u ON cv.type = 0 AND cv.peer_id = u.user_id").
+		Joins("LEFT JOIN group_models g ON cv.type = 1 AND cv.peer_id = g.group_id").
 		Order("cv.last_time DESC").
 		Find(list).Error
 }
 
-func (m *ConversationMapper) ClearUnreadCount(userId uint, peerId uint64) error {
+func (m *ConversationMapper) ClearUnreadCount(userId string, peerId string) error {
 	return m.db.Model(&models.Conversation{}).Where("user_id = ? and peer_id = ?", userId, peerId).
 		UpdateColumn("unread_count", 0).Error
 }
 
-func (m *ConversationMapper) UpdateWithTxChat(tx *gorm.DB, message *models.Message, fromId uint, targetId uint) *gorm.DB {
+func (m *ConversationMapper) UpdateWithTxChat(tx *gorm.DB, message *models.Message, fromId string, targetId string) *gorm.DB {
 	return tx.Model(&models.Conversation{}).Where("user_id = ? and peer_id = ?", fromId, targetId).
 		Updates(map[string]interface{}{
 			"last_msg":  message.Content,
@@ -51,7 +51,7 @@ func (m *ConversationMapper) UpdateWithTxGroup(tx *gorm.DB, message *models.Mess
 			"last_time": message.CreateAt,
 		}).Error
 }
-func (m *ConversationMapper) CreateConversationWithTx(tx *gorm.DB, message *models.Message, fromId uint, targetId uint, unread uint) error {
+func (m *ConversationMapper) CreateConversationWithTx(tx *gorm.DB, message *models.Message, fromId string, targetId string, unread uint) error {
 	return tx.Create(&models.Conversation{
 		UserID:      fromId,
 		PeerID:      targetId,
@@ -60,7 +60,7 @@ func (m *ConversationMapper) CreateConversationWithTx(tx *gorm.DB, message *mode
 		UnreadCount: unread,
 	}).Error
 }
-func (m *ConversationMapper) CreateConversationGroupWithTx(ctx context.Context, tx *gorm.DB, userId uint, groupId uint) error {
+func (m *ConversationMapper) CreateConversationGroupWithTx(ctx context.Context, tx *gorm.DB, userId string, groupId string) error {
 	return tx.WithContext(ctx).Create(&models.Conversation{
 		UserID:      userId,
 		PeerID:      groupId,

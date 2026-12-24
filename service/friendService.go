@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strconv"
 
 	"gorm.io/gorm"
 )
@@ -33,7 +32,7 @@ func NewFriendService(fm *mapper.FriendMapper, uM *mapper.UserMapper, mS IMessag
 func (s *FriendService) AddFriend(ctx context.Context, friendReq *models.FriendReq) error {
 	var exist bool
 	//查询用户是否存在
-	err := s.userMapper.UserExistById(ctx, friendReq.TargetId, &exist)
+	err := s.userMapper.UserExistByUserId(ctx, friendReq.TargetId, &exist)
 	if err != nil {
 		return err
 	}
@@ -76,7 +75,7 @@ func (s *FriendService) AddFriend(ctx context.Context, friendReq *models.FriendR
 
 }
 
-func (s *FriendService) RequestList(ctx context.Context, targetId uint) ([]models.FriendApplyResp, error) {
+func (s *FriendService) RequestList(ctx context.Context, targetId string) ([]models.FriendApplyResp, error) {
 	var list []models.FriendApplyResp
 	//查全部，
 	err := s.friendMapper.SelectFriendReqListAndInfo(ctx, targetId, &list)
@@ -87,7 +86,7 @@ func (s *FriendService) RequestList(ctx context.Context, targetId uint) ([]model
 }
 
 // Accept 供控制层调用
-func (s *FriendService) Accept(ctx context.Context, fromId uint, targetId uint) error {
+func (s *FriendService) Accept(ctx context.Context, fromId string, targetId string) error {
 	//更新好友状态
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		err := s.friendMapper.UpdateStatusWithTx(ctx, tx, fromId, targetId)
@@ -108,8 +107,8 @@ func (s *FriendService) Accept(ctx context.Context, fromId uint, targetId uint) 
 		return err
 	}
 
-	key1 := redis.KeyFriendList + strconv.Itoa(int(fromId))
-	key2 := redis.KeyFriendList + strconv.Itoa(int(targetId))
+	key1 := redis.KeyFriendList + fromId
+	key2 := redis.KeyFriendList + targetId
 	_, err = redis.Rdb.Del(ctx, key1).Result()
 	if err != nil {
 		fmt.Println("redis error:", err.Error())
@@ -122,46 +121,42 @@ func (s *FriendService) Accept(ctx context.Context, fromId uint, targetId uint) 
 	return nil
 }
 
-func (s *FriendService) Reject(ctx context.Context, fromId uint, targetId uint) error {
+func (s *FriendService) Reject(ctx context.Context, fromId string, targetId string) error {
 	return s.friendMapper.UpdateStatus(ctx, fromId, targetId)
 }
 
-func (s *FriendService) GetFriendList(ctx context.Context, id uint) ([]models.FriendResp, error) {
+func (s *FriendService) GetFriendList(ctx context.Context, userId string) ([]models.FriendResp, error) {
 	var list []models.FriendResp
 	//先查redis
-	list, err := redis.GetFriendList(ctx, id)
+	list, err := redis.GetFriendList(ctx, userId)
 	if err == nil && len(list) > 0 {
 		//更新状态，此字段不存redis，单独维护
-		for i, friend := range list {
-			status, _ := redis.GetUserLine(ctx, friend.Id)
+		for i, friendResp := range list {
+			status, _ := redis.GetUserLine(ctx, friendResp.UserId)
 			list[i].IsOnline = status
 		}
 		return list, nil
 	}
-	err = s.friendMapper.SelectFriendListAndInfo(id, &list)
+	err = s.friendMapper.SelectFriendListAndInfo(userId, &list)
 
 	if err != nil {
 		return list, err
 	}
-	go func() {
-		if e := recover(); e != nil {
-			fmt.Println("pinic", e)
-		}
-		err = redis.SaveFriendList(ctx, id, list)
-		if err != nil {
-			fmt.Println("更新好友列表缓存失败", err.Error())
-		}
-	}()
+
+	err = redis.SaveFriendList(ctx, userId, list)
+	if err != nil {
+		fmt.Println("更新好友列表缓存失败", err.Error())
+	}
 
 	//更新状态，此字段不存redis，单独维护
-	for i, friend := range list {
-		status, _ := redis.GetUserLine(ctx, friend.Id)
+	for i, friendResp := range list {
+		status, _ := redis.GetUserLine(ctx, friendResp.UserId)
 		list[i].IsOnline = status
 	}
 	return list, nil
 }
 
-func (s *FriendService) UnReadCount(ctx context.Context, userid uint) (int64, error) {
+func (s *FriendService) UnReadCount(ctx context.Context, userid string) (int64, error) {
 	var count int64
 	//先查redis
 	unread, err := redis.GetFriendReqUnread(ctx, userid)
@@ -170,15 +165,11 @@ func (s *FriendService) UnReadCount(ctx context.Context, userid uint) (int64, er
 	}
 	err = s.friendMapper.FriendReqUnreadCount(userid, &count)
 	//写回redis
-	go func() {
-		if e := recover(); e != nil {
-			fmt.Println("好友请求未读数量接口pinic", e)
-		}
-		err = redis.SetFriendReqUnread(ctx, userid, count)
-		if err != nil {
-			fmt.Println("更新好友请求未读数量失败", err.Error())
-		}
-	}()
+	err = redis.SetFriendReqUnread(ctx, userid, count)
+	if err != nil {
+		fmt.Println("更新好友请求未读数量失败", err.Error())
+	}
+
 	if err != nil {
 		return count, err
 	}
@@ -186,7 +177,7 @@ func (s *FriendService) UnReadCount(ctx context.Context, userid uint) (int64, er
 
 }
 
-func (s *FriendService) HasRead(ctx context.Context, userId uint) error {
+func (s *FriendService) HasRead(ctx context.Context, userId string) error {
 	err := s.friendMapper.FriendReqHasRead(userId)
 	if err != nil {
 		return err

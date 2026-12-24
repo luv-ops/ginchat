@@ -42,7 +42,7 @@ type IMessageSender interface {
 type WsClient struct {
 	Conn   *websocket.Conn
 	Send   chan []byte //发送消息的信道
-	UserId uint
+	UserId string
 	Closed chan struct{} //判断连接是否已经关闭的信道
 	Done   chan struct{} //由于写协程阻塞，所以用于读协程通知
 }
@@ -118,13 +118,13 @@ func (c *WsClient) readPump(exitFunc func()) {
 }
 
 var (
-	wsConnMap = make(map[uint]*WsClient) //后期可以用redis 存储
-	wsLock    sync.RWMutex               //读写锁,读可以共享，写独占
+	wsConnMap = make(map[string]*WsClient) //后期可以用redis 存储
+	wsLock    sync.RWMutex                 //读写锁,读可以共享，写独占
 )
 
 // WsConnectionHandler
 // 管理用户map连接
-func (s *WebsocketService) WsConnectionHandler(connect *websocket.Conn, userId uint) {
+func (s *WebsocketService) WsConnectionHandler(connect *websocket.Conn, userId string) {
 	client := &WsClient{
 		Conn:   connect,
 		Send:   make(chan []byte, 64),
@@ -187,7 +187,7 @@ func (s *WebsocketService) SendWs(msg *models.Message) error {
 	switch msg.Type {
 	case "friendRequest":
 		user := models.UserBasic{}
-		err := s.userMapper.GetUserInfoById(msg.FromId, &user)
+		err := s.userMapper.GetUserInfoByUserId(context.TODO(), msg.FromId, &user)
 		if err != nil {
 			return err
 		}
@@ -218,7 +218,7 @@ func (s *WebsocketService) SendWs(msg *models.Message) error {
 // SendWsGroup  群聊
 func (s *WebsocketService) SendWsGroup(msg *models.MessageVO) error {
 	//先获取群成员所有id
-	var memberIds []uint
+	var memberIds []string
 	ids, err := redis.GetGroupMemberIds(context.TODO(), msg.TargetId)
 	if err != nil {
 		fmt.Println("缓存获取群成员id失败", err.Error())

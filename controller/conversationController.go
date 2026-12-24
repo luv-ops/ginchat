@@ -4,7 +4,6 @@ import (
 	"GinChat/service"
 	"GinChat/utils"
 	"net/http"
-	"strconv"
 
 	"github.com/gin-gonic/gin"
 )
@@ -35,7 +34,7 @@ func (con *ConversationController) ConversationList(c *gin.Context) {
 		utils.Fail(c, http.StatusUnauthorized, "用户未登录")
 		return
 	}
-	list, err := con.conversationService.ConversationList(userId.(uint))
+	list, err := con.conversationService.ConversationList(userId.(string))
 	if err != nil {
 		utils.Fail(c, http.StatusInternalServerError, "获取会话列表失败")
 		return
@@ -54,14 +53,9 @@ func (con *ConversationController) ClearUnreadCount(c *gin.Context) {
 	if !ok {
 		utils.Fail(c, http.StatusUnauthorized, "用户未登录")
 	}
-	pId := c.Param("peerId")
-	var peerId uint64
-	peerId, err := strconv.ParseUint(pId, 10, 64)
-	if err != nil {
-		utils.Fail(c, http.StatusBadRequest, "参数错误")
-		return
-	}
-	err = con.conversationService.ClearUnreadCount(userId.(uint), peerId)
+	peerId := c.Param("peerId")
+
+	err := con.conversationService.ClearUnreadCount(userId.(string), peerId)
 	if err != nil {
 		utils.Fail(c, http.StatusInternalServerError, "清除未读计数失败")
 		return

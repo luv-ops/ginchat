@@ -14,7 +14,7 @@ func NewConversationService(cM *mapper.ConversationMapper) *ConversationService 
 		conversationMapper: cM,
 	}
 }
-func (s *ConversationService) ConversationList(userId uint) ([]models.ConversationInfo, error) {
+func (s *ConversationService) ConversationList(userId string) ([]models.ConversationInfo, error) {
 	var list []models.ConversationInfo
 	err := s.conversationMapper.ConversationList(userId, &list)
 	if err != nil {
@@ -23,6 +23,6 @@ func (s *ConversationService) ConversationList(userId uint) ([]models.Conversati
 	return list, nil
 }
 
-func (s *ConversationService) ClearUnreadCount(userId uint, peerId uint64) error {
+func (s *ConversationService) ClearUnreadCount(userId string, peerId string) error {
 	return s.conversationMapper.ClearUnreadCount(userId, peerId)
 }

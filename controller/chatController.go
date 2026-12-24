@@ -36,19 +36,24 @@ func (con *ChatController) Send(c *gin.Context) {
 	}
 	message := models.Message{}
 	err := c.ShouldBindJSON(&message)
-	if userId == message.TargetId {
-		utils.Fail(c, http.StatusBadRequest, "不能给自己发消息")
-		return
-	}
 	if err != nil {
 		utils.Fail(c, http.StatusBadRequest, "参数错误")
 		return
 	}
+	if message.TargetId == "" {
+		utils.Fail(c, http.StatusBadRequest, "对方id异常")
+		return
+	}
+	if userId == message.TargetId {
+		utils.Fail(c, http.StatusBadRequest, "不能给自己发消息")
+		return
+	}
+
 	if message.Content == "" {
 		utils.Fail(c, http.StatusBadRequest, "消息不能为空")
 		return
 	}
-	message.FromId = userId.(uint)
+	message.FromId = userId.(string)
 	err = con.chatService.Send(c.Request.Context(), &message)
 
 	if err != nil {

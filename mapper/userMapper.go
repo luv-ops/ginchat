@@ -18,32 +18,30 @@ func NewUserMapper(db *gorm.DB) *UserMapper {
 }
 
 func (m *UserMapper) GetUserList(ctx context.Context, data *[]models.UserBasic) error {
-	return m.db.Find(data).Error
+	return m.db.WithContext(ctx).Find(data).Error
 
 }
 func (m *UserMapper) CreateUser(ctx context.Context, user *models.UserBasic) error {
-	return m.db.Create(user).Error
-}
-func (m *UserMapper) UserExistByName(ctx context.Context, name string, exist *bool) error {
-	return m.db.Raw("select exists(select 1 from user_basic where name = ?)", name).Scan(exist).Error
-}
-func (m *UserMapper) UserExistById(ctx context.Context, id uint, exist *bool) error {
-	return m.db.Raw("select exists(select 1 from user_basic where id = ?)", id).Scan(exist).Error
-}
-func (m *UserMapper) SelectByName(ctx context.Context, name string, user *models.UserBasic) error {
-	return m.db.Take(user, "name=?", name).Error
+	return m.db.WithContext(ctx).Create(user).Error
 }
 
-func (m *UserMapper) DeleteById(ctx context.Context, id uint) error {
-	return m.db.Delete(&models.UserBasic{}, id).Error
+func (m *UserMapper) UserExistByUserId(ctx context.Context, userId string, exist *bool) error {
+	return m.db.WithContext(ctx).Raw("select exists(select 1 from user_basic where user_id = ?)", userId).Scan(exist).Error
+}
+func (m *UserMapper) SelectByUserId(ctx context.Context, userId string, user *models.UserBasic) error {
+	return m.db.WithContext(ctx).Take(user, "user_id = ?", userId).Error
 }
 
-func (m *UserMapper) UpdateById(ctx context.Context, id uint, body *models.UpdateReq) error {
-	return m.db.Model(&models.UserBasic{ID: id}).UpdateColumns(body).Error
+func (m *UserMapper) DeleteByUserId(ctx context.Context, userId string) error {
+	return m.db.WithContext(ctx).Delete(&models.UserBasic{}, "user_id = ?", userId).Error
 }
-func (m *UserMapper) GetUserInfoById(userId uint, user *models.UserBasic, columns ...string) error {
+
+func (m *UserMapper) UpdateByUserId(ctx context.Context, userId string, body *models.UpdateReq) error {
+	return m.db.WithContext(ctx).Model(&models.UserBasic{UserId: userId}).UpdateColumns(body).Error
+}
+func (m *UserMapper) GetUserInfoByUserId(ctx context.Context, userId string, user *models.UserBasic, columns ...string) error {
 	if len(columns) != 0 {
-		return m.db.Select(columns).Take(user, userId).Error
+		return m.db.WithContext(ctx).Select(columns).Take(user, "user_id = ?", userId).Error
 	}
-	return m.db.Take(user, userId).Error
+	return m.db.WithContext(ctx).Take(user, "user_id = ?", userId).Error
 }

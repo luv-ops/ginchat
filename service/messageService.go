@@ -17,7 +17,7 @@ func NewMessageService(mM *mapper.MessageMapper) *MessageService {
 		messageMapper: mM,
 	}
 }
-func (s *MessageService) GetMessage(ctx context.Context, userId uint, messageReq *models.MessageReq) ([]models.MessageVO, error) {
+func (s *MessageService) GetMessage(ctx context.Context, userId string, messageReq *models.MessageReq) ([]models.MessageVO, error) {
 	var list []models.MessageVO
 	var db *gorm.DB
 	// 单聊历史记录

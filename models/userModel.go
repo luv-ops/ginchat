@@ -4,6 +4,7 @@ import "time"
 
 type UserBasic struct {
 	ID            uint
+	UserId        string `json:"userId" gorm:"not null"`
 	Name          string `json:"name" gorm:"not null"`
 	Password      string `gorm:"not null"`
 	Email         string `json:"email" binding:"required,email"`
@@ -27,13 +28,13 @@ type RegisterReq struct {
 	ConfirmPassword string `json:"confirmPassword"`
 }
 type LoginReq struct {
-	Name     string
+	UserId   string `json:"userId"`
 	Password string
 }
 
 // 过滤用户信息中敏感字段
 type UserRes struct {
-	Id     uint   `json:"id"`
+	UserId string `json:"userId"`
 	Name   string `json:"name"`
 	Token  string `json:"token"`
 	Avatar string `json:"avatar"`
